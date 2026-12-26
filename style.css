@@ -59,7 +59,7 @@ summary{display:none}
 details:not([open]){display:none}
 details[open]{padding-top:16px}
 *,*::before,*::after{box-sizing:border-box}
-h1 img{height:40px;vertical-align:middle;margin-inline-end:10px;border-radius:8px}
+h1 img{height:40px;vertical-align:middle;border-radius:8px}
 #tpls{display:flex;gap:10px;overflow-x:auto;padding-bottom:12px}
 #tpls button{flex:0 0 120px;height:90px;margin:0;border-radius:18px;background:#ffffff1a;color:var(--ink)}
 #tpls button[aria-pressed=true]{background:#ffffffe6;color:#111}
