@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>قينة</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;700;800&family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;700&family=Lalezar&family=Noto+Naskh+Arabic:wght@400;700&family=Reem+Kufi:wght@400;700&family=Scheherazade+New:wght@400;700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- STICKY HEADER -->
+  <header class="apple-nav sticky top-0 z-50 w-full h-14 px-4 md:px-6 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="font-extrabold text-xl text-[#4fd1a5]">قينة</span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <label class="btn-pill-outline" title="رفع فيديو MP4/WebM">
+        <span>+ فيديو</span>
+        <input id="video-upload" type="file" accept="video/*" class="hidden" />
+      </label>
+      <label class="btn-pill-outline" title="رفع صوت MP3">
+        <span>+ صوت MP3</span>
+        <input id="audio-upload" type="file" accept="audio/*" class="hidden" />
+      </label>
+      <button id="btn-export" class="btn-pill-solid">
+        <span>تصدير WebM</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- PREVIEW STAGE (7 cols) -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+      <div class="card-surface p-4 md:p-5 flex flex-col items-center justify-center bg-[#141416]">
+        <!-- Aspect Ratio Switcher -->
+        <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="text-xs font-bold text-[#98989d]">المقاس:</span>
+          <div class="flex items-center gap-1 bg-[#1c1c1e] p-1 rounded-full border border-white/10">
+            <button data-aspect="9:16" class="aspect-btn px-3 py-1 rounded-full text-[11px] font-bold bg-[#0a84ff] text-white transition">9:16 ريلز</button>
+            <button data-aspect="4:5" class="aspect-btn px-3 py-1 rounded-full text-[11px] font-bold text-[#98989d] hover:bg-white/10 transition">4:5 منشور</button>
+            <button data-aspect="1:1" class="aspect-btn px-3 py-1 rounded-full text-[11px] font-bold text-[#98989d] hover:bg-white/10 transition">1:1 مربع</button>
+            <button data-aspect="16:9" class="aspect-btn px-3 py-1 rounded-full text-[11px] font-bold text-[#98989d] hover:bg-white/10 transition">16:9 يوتيوب</button>
+          </div>
+        </div>
+
+        <!-- Canvas Container -->
+        <div id="canvas-wrapper" class="relative w-full max-w-[340px] mx-auto aspect-[9/16] rounded-[18px] overflow-hidden shadow-2xl bg-black border border-white/10 transition-all duration-300">
+          <canvas id="preview-canvas" class="w-full h-full block"></canvas>
+          <div id="drag-hint" class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/55 text-white text-[10px] font-semibold backdrop-blur-md pointer-events-none">
+            اسحب العناصر على الشاشة لتحريكها
+          </div>
+        </div>
+
+        <!-- Playback Controls -->
+        <div class="w-full mt-4 bg-[#1c1c1e] rounded-2xl p-3 border border-white/5 shadow-sm flex flex-col gap-2">
+          <div class="flex items-center gap-3">
+            <button id="btn-play" class="w-10 h-10 rounded-full bg-[#0a84ff] text-white flex items-center justify-center hover:bg-[#0077ed] transition shrink-0">
+              <svg id="icon-play" class="w-4 h-4 translate-x-[-1px]" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="icon-pause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+            <span id="time-current" class="text-xs font-bold tabular-nums w-11 text-center">00:00</span>
+            <input id="seek-bar" type="range" min="0" max="60" step="0.01" value="0" class="flex-1" />
+            <span id="time-duration" class="text-xs font-bold tabular-nums text-[#98989d] w-11 text-center">00:00</span>
+          </div>
+          <div id="status-bar" class="text-[11px] font-semibold text-[#98989d] text-center">جاهز — ارفع فيديو أو ملف MP3 أو جرّب القوالب مباشرة</div>
+        </div>
+      </div>
+
+      <video id="source-video" class="hidden" playsinline crossorigin="anonymous"></video>
+      <audio id="source-audio" class="hidden" crossorigin="anonymous"></audio>
+    </section>
+
+    <!-- CONTROLS PANEL (5 cols) -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+
+      <!-- Tab Switcher -->
+      <div class="card-surface p-1.5 flex items-center gap-1 bg-[#1c1c1e] overflow-x-auto">
+        <button data-tab="templates" class="tab-btn whitespace-nowrap py-2 px-3 rounded-xl text-[11px] font-bold transition bg-[#0a84ff] text-white">القوالب والخلفية</button>
+        <button data-tab="captions" class="tab-btn whitespace-nowrap py-2 px-3 rounded-xl text-[11px] font-bold transition text-[#98989d] hover:bg-white/10">الترجمة والنصوص</button>
+        <button data-tab="audio-fx" class="tab-btn whitespace-nowrap py-2 px-3 rounded-xl text-[11px] font-bold transition text-[#98989d] hover:bg-white/10">الموجة والمؤثرات</button>
+        <button data-tab="style" class="tab-btn whitespace-nowrap py-2 px-3 rounded-xl text-[11px] font-bold transition text-[#98989d] hover:bg-white/10">التنسيق والموضع</button>
+        <button data-tab="trim" class="tab-btn whitespace-nowrap py-2 px-3 rounded-xl text-[11px] font-bold transition text-[#98989d] hover:bg-white/10">القص والفلاتر</button>
+      </div>
+
+      <!-- TAB 1: TEMPLATES & BACKGROUND -->
+      <div id="tab-templates" class="tab-panel card-surface p-5 flex flex-col gap-4">
+        <div>
+          <h2 class="text-base font-bold">اختر القالب</h2>
+          <p class="text-xs text-[#98989d]">القالب الافتراضي: خبر راووق</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button data-tpl="news" class="tpl-btn btn-pill-solid text-xs py-2.5 col-span-2">خبر راووق</button>
+          <button data-tpl="fartana" class="tpl-btn btn-pill-outline text-xs py-2.5">ريلز</button>
+          <button data-tpl="glass" class="tpl-btn btn-pill-outline text-xs py-2.5">مشغّل زجاجي</button>
+          <button data-tpl="qayna" class="tpl-btn btn-pill-outline text-xs py-2.5">قينة الأخضر</button>
+          <button data-tpl="classic" class="tpl-btn btn-pill-outline text-xs py-2.5">كلاسيكي حر</button>
+        </div>
+
+        <div class="border-t border-white/5 pt-3 flex flex-col gap-3">
+          <label class="text-xs font-bold text-[#98989d]">صورة الخلفية (لملفات MP3)</label>
+          <div class="flex gap-2">
+            <label class="btn-pill-outline flex-1">
+              <span>اختيار صورة خلفية</span>
+              <input id="bg-upload" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button id="btn-clear-bg" class="btn-pill-outline">إزالة</button>
+          </div>
+          <label class="text-xs font-bold text-[#98989d]">حركة الخلفية</label>
+          <select id="bg-motion" class="w-full bg-[#2c2c2e] rounded-xl p-2 text-xs font-semibold border border-white/10 outline-none">
+            <option value="">ثابتة</option>
+            <option value="in" selected>تقريب ثم إبعاد ببطء</option>
+            <option value="out">إبعاد ثم تقريب ببطء</option>
+            <option value="pan">تحريك أفقي هادئ</option>
+          </select>
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1"><span>تعتيم الخلفية</span><span id="val-dim">20%</span></div>
+            <input id="bg-dim" type="range" min="0" max="85" value="20" />
+          </div>
+        </div>
+
+        <div class="border-t border-white/5 pt-3 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">إظهار الشعار</span>
+            <input id="toggle-logo" type="checkbox" checked class="w-4 h-4 accent-[#0a84ff]" />
+          </div>
+          <div class="flex gap-2">
+            <label class="btn-pill-outline flex-1">
+              <span>رفع شعار PNG</span>
+              <input id="logo-upload" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button id="btn-reset-logo" class="btn-pill-outline">افتراضي</button>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1"><span>حجم الشعار</span><span id="val-logo-size">20%</span></div>
+            <input id="logo-size" type="range" min="5" max="40" value="20" />
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: CAPTIONS & TEXTS -->
+      <div id="tab-captions" class="tab-panel card-surface p-5 hidden flex-col gap-4">
+        <div class="grid grid-cols-1 gap-2">
+          <input id="txt-head" placeholder="الترويسة (أعلى)" value="المدينة، البلد" class="w-full bg-[#2c2c2e] rounded-xl px-3 py-2 text-xs border border-white/10 outline-none" />
+          <textarea id="txt-title" rows="2" placeholder="العنوان الرئيسي" class="w-full bg-[#2c2c2e] rounded-xl px-3 py-2 text-xs border border-white/10 outline-none resize-none">اكتب عنوان الخبر هنا وسيتوزّع على الأسطر تلقائياً.</textarea>
+          <input id="txt-sub" placeholder="العنوان الفرعي أو اسم المتحدث" value="٢٦ كانون الأول" class="w-full bg-[#2c2c2e] rounded-xl px-3 py-2 text-xs border border-white/10 outline-none" />
+          <input id="txt-foot" placeholder="التذييل (أسفل)" value="المصدر" class="w-full bg-[#2c2c2e] rounded-xl px-3 py-2 text-xs border border-white/10 outline-none" />
+        </div>
+
+        <div class="border-t border-white/5 pt-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">الترجمة المتزامنة (صيغة [mm:ss])</h3>
+            <button id="btn-tap-sync" class="btn-pill-solid text-[11px] py-1 px-3">وقّت السطر الآن</button>
+          </div>
+          <textarea id="ly-input" rows="5" class="w-full bg-[#2c2c2e] rounded-xl p-2.5 text-xs border border-white/10 outline-none resize-none" placeholder="[00:00.00] السطر الأول&#10;[00:03.50] السطر الثاني"></textarea>
+          <p class="text-[11px] text-[#98989d]">شغّل الصوت أو الفيديو واضغط «وقّت السطر الآن» لإدراج التوقيت تلقائياً عند كل جملة.</p>
+        </div>
+      </div>
+
+      <!-- TAB 3: AUDIO VISUALIZER & FX -->
+      <div id="tab-audio-fx" class="tab-panel card-surface p-5 hidden flex-col gap-4">
+        <h2 class="text-base font-bold">الموجة الصوتية (FFT)</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] font-bold text-[#98989d] block mb-1">الشكل</label>
+            <select id="wave-style" class="w-full bg-[#2c2c2e] rounded-xl p-2 text-xs border border-white/10">
+              <option value="none" selected>بدون</option>
+              <option value="ring">دائرية</option>
+              <option value="bars">أعمدة</option>
+              <option value="dots">نقاط</option>
+              <option value="line">خط متموج</option>
+              <option value="base">أسفل الشاشة</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-[#98989d] block mb-1">لون الموجة</label>
+            <input id="wave-color" type="color" value="#e3cd4f" class="w-full h-9 rounded-xl border border-white/10 cursor-pointer" />
+          </div>
+        </div>
+        <div class="space-y-2.5">
+          <div>
+            <div class="flex justify-between text-xs font-semibold"><span>الارتفاع (للأشكال المستقيمة)</span><span id="val-wy">86%</span></div>
+            <input id="wave-y" type="range" min="20" max="95" value="86" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold"><span>حجم الدائرة</span><span id="val-rr">220</span></div>
+            <input id="ring-r" type="range" min="80" max="450" value="220" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold"><span>عرض الدائرة</span><span id="val-rw">1.0</span></div>
+            <input id="ring-w" type="range" min="0.4" max="1" step="0.02" value="1" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold"><span>ميل الدائرة</span><span id="val-rt">0°</span></div>
+            <input id="ring-t" type="range" min="-45" max="45" value="0" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-[#98989d] block mb-1">اتجاه الذبذبات</label>
+            <select id="ring-dir" class="w-full bg-[#2c2c2e] rounded-xl p-2 text-xs border border-white/10">
+              <option value="1">إلى الخارج</option>
+              <option value="-1">إلى الداخل</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="border-t border-white/5 pt-3">
+          <label class="text-xs font-bold text-[#98989d] block mb-1">مؤثرات الخلفية</label>
+          <select id="fx-select" class="w-full bg-[#2c2c2e] rounded-xl p-2 text-xs border border-white/10">
+            <option value="">بدون</option>
+            <option value="dust">جسيمات ذهبية طافية</option>
+            <option value="stars">نجوم متحركة</option>
+            <option value="birds">طيور محلقة</option>
+            <option value="glow">ضوء نابض</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- TAB 4: TYPOGRAPHY & DRAG TARGET -->
+      <div id="tab-style" class="tab-panel card-surface p-5 hidden flex-col gap-4">
+        <div>
+          <label class="text-xs font-bold text-[#98989d] block mb-1">العنصر المحدد (اسحبه على المعاينة)</label>
+          <select id="target-el" class="w-full bg-[#2c2c2e] rounded-xl p-2.5 text-xs font-bold border border-white/10">
+            <option value="ly">الترجمة المتزامنة / الصندوق</option>
+            <option value="title">العنوان الرئيسي</option>
+            <option value="sub">العنوان الفرعي</option>
+            <option value="head">الترويسة</option>
+            <option value="foot">التذييل</option>
+            <option value="logo">الشعار</option>
+            <option value="ring">الموجة الدائرية</option>
+            <option value="card">بطاقة المشغّل الزجاجي</option>
+          </select>
+        </div>
+
+        <div id="text-style-controls" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] font-bold text-[#98989d] block mb-1">الخط</label>
+              <select id="st-font" class="w-full bg-[#2c2c2e] rounded-xl p-2 text-xs border border-white/10">
+                <option>Cairo</option><option>Amiri</option><option>Scheherazade New</option>
+                <option>Noto Naskh Arabic</option><option>Aref Ruqaa</option><option>Reem Kufi</option>
+                <option>Tajawal</option><option>Lalezar</option><option>Cormorant Garamond</option><option>Inter</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-[#98989d] block mb-1">رفع خط TTF/OTF</label>
+              <label class="btn-pill-outline w-full py-2 text-[11px]">
+                <span>ملف خط</span>
+                <input id="font-upload" type="file" accept=".ttf,.otf" class="hidden" />
+              </label>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="text-[11px] font-bold text-[#98989d] block mb-1">اللون</label>
+              <input id="st-fill" type="color" value="#1d1d1f" class="w-full h-9 rounded-xl border border-white/10" />
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-[#98989d] block mb-1">لون الظل</label>
+              <input id="st-shc" type="color" value="#000000" class="w-full h-9 rounded-xl border border-white/10" />
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-[#98989d] block mb-1">مربع الخلفية</label>
+              <select id="st-box" class="w-full bg-[#2c2c2e] rounded-xl p-2 text-xs border border-white/10 h-9">
+                <option value="#ffffff">أبيض</option>
+                <option value="#000000">أسود</option>
+                <option value="#e3cd4f">ذهبي</option>
+                <option value="">بدون</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold"><span>حجم الخط</span><span id="val-st-size">52px</span></div>
+            <input id="st-size" type="range" min="18" max="160" value="52" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold"><span>نعومة الظل</span><span id="val-st-sh">16</span></div>
+            <input id="st-sh" type="range" min="0" max="50" value="16" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold"><span>تباعد الأسطر</span><span id="val-st-lh">1.5</span></div>
+            <input id="st-lh" type="range" min="1" max="2.4" step="0.1" value="1.5" />
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: TRIM, SPEED & FILTERS -->
+      <div id="tab-trim" class="tab-panel card-surface p-5 hidden flex-col gap-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] font-bold text-[#98989d] block mb-1">بداية القص (ثانية)</label>
+            <input id="trim-start" type="number" step="0.1" min="0" value="0" class="w-full bg-[#2c2c2e] rounded-xl px-3 py-1.5 text-xs border border-white/10" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-[#98989d] block mb-1">نهاية القص (ثانية)</label>
+            <input id="trim-end" type="number" step="0.1" min="0" value="0" class="w-full bg-[#2c2c2e] rounded-xl px-3 py-1.5 text-xs border border-white/10" />
+          </div>
+        </div>
+        <div class="space-y-2.5">
+          <div>
+            <div class="flex justify-between text-xs font-semibold"><span>سرعة التشغيل</span><span id="val-speed">1.0x</span></div>
+            <input id="playback-speed" type="range" min="0.5" max="2" step="0.1" value="1" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold"><span>الصوت</span><span id="val-vol">100%</span></div>
+            <input id="media-vol" type="range" min="0" max="100" value="100" />
+          </div>
+        </div>
+        <div class="border-t border-white/5 pt-3 space-y-2.5">
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="setFilter('none')" class="btn-pill-outline text-[11px] py-1">طبيعي</button>
+            <button onclick="setFilter('cinematic')" class="btn-pill-outline text-[11px] py-1">سينمائي</button>
+            <button onclick="setFilter('warm')" class="btn-pill-outline text-[11px] py-1">دافئ</button>
+            <button onclick="setFilter('cool')" class="btn-pill-outline text-[11px] py-1">بارد</button>
+            <button onclick="setFilter('bw')" class="btn-pill-outline text-[11px] py-1">أبيض/أسود</button>
+            <button onclick="setFilter('vivid')" class="btn-pill-outline text-[11px] py-1">زاهي</button>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold"><span>السطوع</span><span id="val-bri">100%</span></div>
+            <input id="f-bri" type="range" min="50" max="150" value="100" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold"><span>التباين</span><span id="val-con">100%</span></div>
+            <input id="f-con" type="range" min="50" max="150" value="100" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold"><span>التشبع</span><span id="val-sat">100%</span></div>
+            <input id="f-sat" type="range" min="0" max="200" value="100" />
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <script src="js/logo.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
