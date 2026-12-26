@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>قينة — الاستوديو الشامل</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;700;800&family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;700&family=Lalezar&family=Noto+Naskh+Arabic:wght@400;700&family=Reem+Kufi:wght@400;700&family=Scheherazade+New:wght@400;700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="dark-mode">
+
+  <!-- STICKY HEADER -->
+  <header class="top-nav">
+    <div class="brand">
+      <span class="brand-name">قينة</span>
+      <span class="brand-badge">الاستوديو الشامل</span>
+    </div>
+
+    <div class="nav-actions">
+      <label class="btn-outline" title="رفع فيديو MP4/WebM">
+        <span>+ فيديو</span>
+        <input id="video-upload" type="file" accept="video/*" hidden />
+      </label>
+      <label class="btn-outline" title="رفع صوت MP3">
+        <span>+ صوت MP3</span>
+        <input id="audio-upload" type="file" accept="audio/*" hidden />
+      </label>
+      <button id="btn-export" class="btn-solid">
+        <span>تصدير WebM</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+
+    <!-- PREVIEW STAGE -->
+    <section class="stage-col">
+      <div class="surface stage-card">
+        <div class="stage-toolbar">
+          <span class="muted-label">المقاس:</span>
+          <div class="aspect-group">
+            <button data-aspect="9:16" class="aspect-btn active">9:16 ريلز</button>
+            <button data-aspect="4:5" class="aspect-btn">4:5 منشور</button>
+            <button data-aspect="1:1" class="aspect-btn">1:1 مربع</button>
+            <button data-aspect="16:9" class="aspect-btn">16:9 يوتيوب</button>
+          </div>
+        </div>
+
+        <div id="canvas-wrapper" class="canvas-wrapper aspect-9-16">
+          <canvas id="preview-canvas"></canvas>
+          <div id="drag-hint" class="drag-hint">اسحب العناصر على الشاشة لتحريكها</div>
+        </div>
+
+        <div class="playback-bar">
+          <div class="playback-row">
+            <button id="btn-play" class="play-btn" aria-label="تشغيل أو إيقاف">
+              <svg id="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="icon-pause" class="hidden" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+            <span id="time-current" class="time-label">00:00</span>
+            <input id="seek-bar" type="range" min="0" max="60" step="0.01" value="0" />
+            <span id="time-duration" class="time-label muted">00:00</span>
+          </div>
+          <div id="status-bar" class="status-bar">جاهز — ارفع فيديو أو ملف MP3 أو جرّب القوالب مباشرة</div>
+        </div>
+      </div>
+
+      <video id="source-video" class="hidden" playsinline crossorigin="anonymous"></video>
+      <audio id="source-audio" class="hidden" crossorigin="anonymous"></audio>
+    </section>
+
+    <!-- CONTROLS PANEL -->
+    <section class="controls-col">
+
+      <div class="surface tab-bar">
+        <button data-tab="templates" class="tab-btn active">القوالب والخلفية</button>
+        <button data-tab="captions" class="tab-btn">الترجمة والنصوص</button>
+        <button data-tab="audio-fx" class="tab-btn">الموجة والمؤثرات</button>
+        <button data-tab="style" class="tab-btn">التنسيق والموضع</button>
+        <button data-tab="trim" class="tab-btn">القص والفلاتر</button>
+      </div>
+
+      <!-- TAB 1: TEMPLATES & BACKGROUND -->
+      <div id="tab-templates" class="tab-panel surface">
+        <div class="panel-head">
+          <h2>اختر القالب</h2>
+          <p>قوالب متكاملة للفيديو والصوت في قينة</p>
+        </div>
+        <div class="grid-2">
+          <button data-tpl="qayna" class="tpl-btn btn-solid">قينة الأخضر</button>
+          <button data-tpl="glass" class="tpl-btn btn-outline">مشغّل زجاجي</button>
+          <button data-tpl="reel" class="tpl-btn btn-outline">ريلز نظيف</button>
+          <button data-tpl="classic" class="tpl-btn btn-outline">كلاسيكي حر</button>
+        </div>
+
+        <div class="divider-block">
+          <label class="field-label">صورة الخلفية (لملفات MP3)</label>
+          <div class="row-gap">
+            <label class="btn-outline flex-1">
+              <span>اختيار صورة خلفية</span>
+              <input id="bg-upload" type="file" accept="image/*" hidden />
+            </label>
+            <button id="btn-clear-bg" class="btn-outline">إزالة</button>
+          </div>
+
+          <label class="field-label">حركة الخلفية</label>
+          <select id="bg-motion" class="input-control">
+            <option value="">ثابتة</option>
+            <option value="in" selected>تقريب ثم إبعاد ببطء</option>
+            <option value="out">إبعاد ثم تقريب ببطء</option>
+            <option value="pan">تحريك أفقي هادئ</option>
+          </select>
+
+          <div class="range-item">
+            <div class="range-meta"><span>تعتيم الخلفية</span><span id="val-dim">20%</span></div>
+            <input id="bg-dim" type="range" min="0" max="85" value="20" />
+          </div>
+        </div>
+
+        <div class="divider-block">
+          <div class="toggle-row">
+            <span class="field-label no-margin">إظهار الشعار</span>
+            <input id="toggle-logo" type="checkbox" checked />
+          </div>
+          <div class="row-gap">
+            <label class="btn-outline flex-1">
+              <span>رفع شعار PNG</span>
+              <input id="logo-upload" type="file" accept="image/*" hidden />
+            </label>
+            <button id="btn-reset-logo" class="btn-outline">افتراضي</button>
+          </div>
+          <div class="range-item">
+            <div class="range-meta"><span>حجم الشعار</span><span id="val-logo-size">18%</span></div>
+            <input id="logo-size" type="range" min="5" max="40" value="18" />
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: CAPTIONS & TEXTS -->
+      <div id="tab-captions" class="tab-panel surface hidden">
+        <div class="stack-sm">
+          <input id="txt-head" placeholder="الترويسة (أعلى)" class="input-control" />
+          <textarea id="txt-title" rows="2" placeholder="العنوان الرئيسي" class="input-control resize-none">قينة</textarea>
+          <input id="txt-sub" placeholder="العنوان الفرعي أو اسم المتحدث" value="دقة في التنسيق والصوت" class="input-control" />
+          <input id="txt-foot" placeholder="التذييل (أسفل)" class="input-control" />
+        </div>
+
+        <div class="divider-block">
+          <div class="toggle-row">
+            <h3>الترجمة المتزامنة (صيغة [mm:ss])</h3>
+            <button id="btn-tap-sync" class="btn-solid btn-sm">وقّت السطر الآن</button>
+          </div>
+          <textarea id="ly-input" rows="5" class="input-control resize-none" placeholder="[00:00.00] السطر الأول&#10;[00:03.50] السطر الثاني">[00:00.00] مرحباً بكم في قينة — دقة في التنسيق والصوت
+[00:03.50] نحوّل صوتياتك ومقاطعك إلى تجربة بصرية متكاملة</textarea>
+          <p class="hint-text">شغّل الصوت أو الفيديو واضغط «وقّت السطر الآن» لإدراج التوقيت تلقائياً عند كل جملة.</p>
+        </div>
+      </div>
+
+      <!-- TAB 3: AUDIO VISUALIZER & FX -->
+      <div id="tab-audio-fx" class="tab-panel surface hidden">
+        <h2>الموجة الصوتية (FFT)</h2>
+        <div class="grid-2">
+          <div>
+            <label class="field-label">الشكل</label>
+            <select id="wave-style" class="input-control">
+              <option value="none">بدون</option>
+              <option value="ring" selected>دائرية (قينة)</option>
+              <option value="bars">أعمدة</option>
+              <option value="dots">نقاط</option>
+              <option value="line">خط متموج</option>
+              <option value="base">أسفل الشاشة</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">لون الموجة</label>
+            <input id="wave-color" type="color" value="#e3cd4f" class="color-control" />
+          </div>
+        </div>
+
+        <div class="stack-md">
+          <div class="range-item">
+            <div class="range-meta"><span>الارتفاع (للأشكال المستقيمة)</span><span id="val-wy">86%</span></div>
+            <input id="wave-y" type="range" min="20" max="95" value="86" />
+          </div>
+          <div class="range-item">
+            <div class="range-meta"><span>حجم الدائرة</span><span id="val-rr">220</span></div>
+            <input id="ring-r" type="range" min="80" max="450" value="220" />
+          </div>
+          <div class="range-item">
+            <div class="range-meta"><span>عرض الدائرة</span><span id="val-rw">1.00</span></div>
+            <input id="ring-w" type="range" min="0.4" max="1" step="0.02" value="1" />
+          </div>
+          <div class="range-item">
+            <div class="range-meta"><span>ميل الدائرة</span><span id="val-rt">0°</span></div>
+            <input id="ring-t" type="range" min="-45" max="45" value="0" />
+          </div>
+          <div>
+            <label class="field-label">اتجاه الذبذبات</label>
+            <select id="ring-dir" class="input-control">
+              <option value="1">إلى الخارج</option>
+              <option value="-1">إلى الداخل</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="divider-block">
+          <label class="field-label">مؤثرات الخلفية</label>
+          <select id="fx-select" class="input-control">
+            <option value="">بدون</option>
+            <option value="dust" selected>جسيمات ذهبية طافية</option>
+            <option value="stars">نجوم متحركة</option>
+            <option value="birds">طيور محلقة</option>
+            <option value="glow">ضوء نابض</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- TAB 4: TYPOGRAPHY & DRAG TARGET -->
+      <div id="tab-style" class="tab-panel surface hidden">
+        <div>
+          <label class="field-label">العنصر المحدد (اسحبه على المعاينة)</label>
+          <select id="target-el" class="input-control">
+            <option value="ly">الترجمة المتزامنة / الصندوق</option>
+            <option value="title">العنوان الرئيسي</option>
+            <option value="sub">العنوان الفرعي</option>
+            <option value="head">الترويسة</option>
+            <option value="foot">التذييل</option>
+            <option value="logo">الشعار</option>
+            <option value="ring">الموجة الدائرية</option>
+            <option value="card">بطاقة المشغّل الزجاجي</option>
+          </select>
+        </div>
+
+        <div id="text-style-controls" class="stack-md">
+          <div class="grid-2">
+            <div>
+              <label class="field-label">الخط</label>
+              <select id="st-font" class="input-control">
+                <option>Cairo</option><option>Amiri</option><option>Scheherazade New</option>
+                <option>Noto Naskh Arabic</option><option>Aref Ruqaa</option><option>Reem Kufi</option>
+                <option>Tajawal</option><option>Lalezar</option><option>Cormorant Garamond</option><option>Inter</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">رفع خط TTF/OTF</label>
+              <label class="btn-outline full-btn">
+                <span>ملف خط</span>
+                <input id="font-upload" type="file" accept=".ttf,.otf" hidden />
+              </label>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div>
+              <label class="field-label">اللون</label>
+              <input id="st-fill" type="color" value="#f5f5f7" class="color-control" />
+            </div>
+            <div>
+              <label class="field-label">لون الظل</label>
+              <input id="st-shc" type="color" value="#000000" class="color-control" />
+            </div>
+            <div>
+              <label class="field-label">مربع الخلفية</label>
+              <select id="st-box" class="input-control">
+                <option value="#000000">أسود</option>
+                <option value="#ffffff">أبيض</option>
+                <option value="#e3cd4f">ذهبي</option>
+                <option value="">بدون</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="range-item">
+            <div class="range-meta"><span>حجم الخط</span><span id="val-st-size">52px</span></div>
+            <input id="st-size" type="range" min="18" max="160" value="52" />
+          </div>
+          <div class="range-item">
+            <div class="range-meta"><span>نعومة الظل</span><span id="val-st-sh">16</span></div>
+            <input id="st-sh" type="range" min="0" max="50" value="16" />
+          </div>
+          <div class="range-item">
+            <div class="range-meta"><span>تباعد الأسطر</span><span id="val-st-lh">1.5</span></div>
+            <input id="st-lh" type="range" min="1" max="2.4" step="0.1" value="1.5" />
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: TRIM, SPEED & FILTERS -->
+      <div id="tab-trim" class="tab-panel surface hidden">
+        <div class="grid-2">
+          <div>
+            <label class="field-label">بداية القص (ثانية)</label>
+            <input id="trim-start" type="number" step="0.1" min="0" value="0" class="input-control" />
+          </div>
+          <div>
+            <label class="field-label">نهاية القص (ثانية)</label>
+            <input id="trim-end" type="number" step="0.1" min="0" value="0" class="input-control" />
+          </div>
+        </div>
+
+        <div class="stack-md">
+          <div class="range-item">
+            <div class="range-meta"><span>سرعة التشغيل</span><span id="val-speed">1.0x</span></div>
+            <input id="playback-speed" type="range" min="0.5" max="2" step="0.1" value="1" />
+          </div>
+          <div class="range-item">
+            <div class="range-meta"><span>الصوت</span><span id="val-vol">100%</span></div>
+            <input id="media-vol" type="range" min="0" max="100" value="100" />
+          </div>
+        </div>
+
+        <div class="divider-block stack-md">
+          <div class="grid-3">
+            <button data-filter="none" class="filter-btn btn-outline btn-xs">طبيعي</button>
+            <button data-filter="cinematic" class="filter-btn btn-outline btn-xs">سينمائي</button>
+            <button data-filter="warm" class="filter-btn btn-outline btn-xs">دافئ</button>
+            <button data-filter="cool" class="filter-btn btn-outline btn-xs">بارد</button>
+            <button data-filter="bw" class="filter-btn btn-outline btn-xs">أبيض/أسود</button>
+            <button data-filter="vivid" class="filter-btn btn-outline btn-xs">زاهي</button>
+          </div>
+          <div class="range-item">
+            <div class="range-meta"><span>السطوع</span><span id="val-bri">100%</span></div>
+            <input id="f-bri" type="range" min="50" max="150" value="100" />
+          </div>
+          <div class="range-item">
+            <div class="range-meta"><span>التباين</span><span id="val-con">100%</span></div>
+            <input id="f-con" type="range" min="50" max="150" value="100" />
+          </div>
+          <div class="range-item">
+            <div class="range-meta"><span>التشبع</span><span id="val-sat">100%</span></div>
+            <input id="f-sat" type="range" min="0" max="200" value="100" />
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <div id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
